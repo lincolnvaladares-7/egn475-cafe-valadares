@@ -1,8 +1,16 @@
-
+import os
+import db
+from db import get_db
 from flask import Flask, render_template, abort
 
 app = Flask(__name__)
+app.config["DATABASE"] = os.path.join(
+    app.instance_path, "cafe.sqlite"
+)
 
+os.makedirs(app.instance_path, exist_ok=True)
+
+db.init_app(app)
 SAMPLE_ITEMS = [
     {"id": 1, "name": "Cafe con Leche", "category": "Drinks", "price_cents": 350},
     {"id": 2, "name": "Cuban Coffee", "category": "Drinks", "price_cents": 250},
