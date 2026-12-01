@@ -1,7 +1,8 @@
 import os
 import db
 from db import get_db
-from flask import Flask, render_template, abort
+from flask import Flask, render_template, abort, request, redirect, url_for
+from decimal import Decimal, InvalidOperation
 
 app = Flask(__name__)
 app.config["DATABASE"] = os.path.join(
@@ -30,25 +31,74 @@ SAMPLE_ORDERS = [
 def index():
     return render_template("index.html")
 
+
 @app.route("/menu")
 def menu():
-    return render_template("menu.html", items=SAMPLE_ITEMS)
+    database = get_db()
 
+    items = database.execute(
+        "SELECT * FROM menu_items WHERE available = 1 ORDER BY name"
+    ).fetchall()
+
+    return render_template("menu.html", items=items)
 
 @app.route("/menu/<int:item_id>")
 def item_detail(item_id):
-    if item_id < 1:
-        abort(404)
+    database = get_db()
 
-    item = next(
-        (i for i in SAMPLE_ITEMS if i["id"] == item_id),
-        None
-    )
+    item = database.execute(
+        "SELECT * FROM menu_items WHERE id = ?",
+        (item_id,)
+    ).fetchone()
 
     if item is None:
         abort(404)
 
     return render_template("item.html", item=item)
+
+
+
+
+
+       
+
+@app.route("/admin/menu/new", methods=["GET", "POST"])
+def admin_menu_new():
+    error = None
+
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        category = request.form.get("category", "").strip()
+
+        try:
+            price = Decimal(request.form.get("price", ""))
+            if not price.is_finite() or price < 0:
+                raise ValueError
+            price_cents = int(price.quantize(Decimal("0.01")) * 100)
+        except (InvalidOperation, ValueError, OverflowError):
+            price_cents = None
+
+        if not name:
+            error = "Name is required."
+        elif not category:
+            error = "Category is required."
+        elif price_cents is None:
+            error = "Enter a valid price."
+        else:
+            database = get_db()
+
+            database.execute(
+                "INSERT INTO menu_items (name, category, price_cents) VALUES (?, ?, ?)",
+                (name, category, price_cents)
+            )
+
+            database.commit()
+
+            return redirect(url_for("menu"))
+
+    return render_template("admin_menu_new.html", error=error)
+
+
 
 @app.route("/order/new")
 def new_order():
