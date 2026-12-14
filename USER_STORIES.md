@@ -65,7 +65,6 @@ No story was identified as too large in the INVEST review, so no story was split
 
 **2. Which story was hardest to write acceptance criteria for? What made it hard?**
 US-06 was the hardest because status changes require defining both an allowed transition and a rejected transition. The criteria distinguish Received → Preparing from an invalid Ready → Preparing change.
-
 ## AI Log
 
 The INVEST review found no stories too large. I accepted all four suggestions to make vague or underspecified acceptance outcomes observable and testable:
